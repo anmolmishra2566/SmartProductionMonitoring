@@ -115,6 +115,11 @@ router.post(
 // OPERATOR: Status only
 // ========================================
 
+// ========================================
+// UPDATE MACHINE
+// ADMIN + MANAGER + SUPERVISOR + OPERATOR
+// ========================================
+
 router.put(
     "/:id",
     protect,
@@ -147,6 +152,20 @@ router.put(
                 }
             }
 
+            // Get existing machine status before updating.
+            const existingMachine = await Machine.findById(
+                req.params.id
+            );
+
+            if (!existingMachine) {
+                return res.status(404).json({
+                    message: "Machine not found"
+                });
+            }
+
+            const previousStatus = existingMachine.status;
+
+            // Update machine.
             const machine = await Machine.findByIdAndUpdate(
                 req.params.id,
                 updates,
@@ -156,16 +175,32 @@ router.put(
                 }
             );
 
-            if (!machine) {
-                return res.status(404).json({
-                    message: "Machine not found"
+            // Send notification only when status changes to DOWN.
+            if (
+                previousStatus !== "DOWN" &&
+                machine.status === "DOWN"
+            ) {
+                const io = req.app.get("io");
+
+                io.emit("notification", {
+                    id: new mongoose.Types.ObjectId().toString(),
+                    type: "MACHINE_FAILURE",
+                    title: "Machine Failure Alert",
+                    message: `${machine.machineName} is now DOWN.`,
+                    machineId: machine._id,
+                    createdAt: new Date()
                 });
+
+                console.log(
+                    `Machine failure notification sent: ${machine.machineName}`
+                );
             }
 
             res.status(200).json({
                 message: "Machine updated successfully",
                 machine
             });
+
         } catch (error) {
             console.error("Update machine error:", error);
 

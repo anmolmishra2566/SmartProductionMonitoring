@@ -24,6 +24,36 @@ const WRITE_ROLES = [
     "QUALITY_INSPECTOR"
 ];
 
+// ========================================
+// QUALITY REJECTION NOTIFICATION HELPER
+// ========================================
+
+const sendQualityNotification = (req, inspection) => {
+    const io = req.app.get("io");
+
+    if (!io) return;
+
+    const batchNumber =
+        inspection.batch?.batchNumber ||
+        inspection.batch?._id?.toString() ||
+        "Unknown Batch";
+
+    io.emit("notification", {
+        id: new mongoose.Types.ObjectId().toString(),
+        type: "QUALITY_REJECTION",
+        title: "Quality Rejection Alert",
+        message: `${inspection.rejectedQuantity} products rejected in batch ${batchNumber}. Defect: ${inspection.defectType || "Not specified"}.`,
+        batchId: inspection.batch?._id || inspection.batch,
+        inspectionId: inspection._id,
+        rejectedQuantity: inspection.rejectedQuantity,
+        createdAt: new Date()
+    });
+
+    console.log(
+        `Quality rejection notification sent: Batch ${batchNumber}, Rejected ${inspection.rejectedQuantity}`
+    );
+};
+
 // GET BATCHES FOR THE INSPECTION FORM
 router.get(
     "/batches",
@@ -189,6 +219,11 @@ router.post(
                 })
                 .populate("inspector", "name email");
 
+            // Notify when rejected products are recorded.
+            if (result.rejectedQuantity > 0) {
+                sendQualityNotification(req, result);
+            }
+
             res.status(201).json(result);
         } catch (error) {
             console.error("Create inspection error:", error);
@@ -252,6 +287,20 @@ router.put(
                 });
             }
 
+            // Fetch previous inspection before updating.
+            const existingInspection = await QualityInspection.findById(
+                req.params.id
+            );
+
+            if (!existingInspection) {
+                return res.status(404).json({
+                    message: "Quality inspection not found"
+                });
+            }
+
+            const previousRejectedQuantity =
+                existingInspection.rejectedQuantity;
+
             const inspection = await QualityInspection.findByIdAndUpdate(
                 req.params.id,
                 {
@@ -276,10 +325,12 @@ router.put(
                 })
                 .populate("inspector", "name email");
 
-            if (!inspection) {
-                return res.status(404).json({
-                    message: "Quality inspection not found"
-                });
+            // Notify only when rejected quantity increases.
+            if (
+                inspection.rejectedQuantity > 0 &&
+                inspection.rejectedQuantity > previousRejectedQuantity
+            ) {
+                sendQualityNotification(req, inspection);
             }
 
             res.json(inspection);

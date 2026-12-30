@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const batchSchema = new mongoose.Schema(
@@ -11,6 +12,13 @@ const batchSchema = new mongoose.Schema(
         product: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Product",
+            required: true
+        },
+
+        // Machine assigned to this production batch
+        machine: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Machine",
             required: true
         },
 

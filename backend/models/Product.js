@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const productSchema = new mongoose.Schema(
@@ -21,6 +22,14 @@ const productSchema = new mongoose.Schema(
         unit: {
             type: String,
             default: "units"
+        },
+
+        // Ideal time required to produce one unit
+        idealCycleTimeSeconds: {
+            type: Number,
+            required: true,
+            min: 0.01,
+            default: 1
         }
     },
     {

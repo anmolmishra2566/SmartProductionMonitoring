@@ -1230,3 +1230,321 @@ tbody tr:hover {
 .register-link button:hover {
     color: #93c5fd;
 }
+
+/* =========================================
+   FIXED SIDEBAR + MOBILE RESPONSIVENESS
+========================================= */
+
+/* Keep sidebar fixed while page content scrolls */
+.app {
+    display: block;
+    min-height: 100vh;
+}
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+
+    width: 250px;
+    height: 100vh;
+    min-height: 0;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    z-index: 1000;
+}
+
+/* Keep logout section at the bottom */
+.sidebar-footer {
+    margin-top: auto;
+}
+
+/* Main content starts after fixed sidebar */
+.main-content {
+    margin-left: 250px;
+    width: calc(100% - 250px);
+    min-width: 0;
+    overflow-x: hidden;
+}
+
+/* =========================================
+   TABLET AND MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+
+    .sidebar {
+        width: 70px;
+        padding: 20px 8px;
+
+        align-items: center;
+    }
+
+    /* Hide complete brand text, retain SP logo */
+    .logo-section {
+        width: 100%;
+        justify-content: center;
+        padding: 0 0 25px;
+    }
+
+    .logo-section > div:not(.logo-icon) {
+        display: none;
+    }
+
+    /* Navigation icons only */
+    .sidebar nav {
+        width: 100%;
+        margin-top: 25px;
+    }
+
+    .nav-item {
+        width: 100%;
+        height: 52px;
+        padding: 10px 0;
+        margin-bottom: 8px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        font-size: 0;
+        text-align: center;
+    }
+
+    .nav-item span {
+        width: auto;
+        font-size: 20px;
+    }
+
+    /* Hide user and connection details on narrow screens */
+    .system-status,
+    .sidebar-user {
+        display: none;
+    }
+
+    /* Keep logout fixed at the bottom with the sidebar */
+    .sidebar-footer {
+        width: 100%;
+        padding: 12px 0 0;
+        margin-top: auto;
+        text-align: center;
+    }
+
+    .logout-button {
+        width: 100%;
+        padding: 10px 0;
+        font-size: 0;
+        text-align: center;
+    }
+
+    .logout-button::after {
+        content: "⇥";
+        font-size: 22px;
+    }
+
+    /* Main content */
+    .main-content {
+        margin-left: 70px;
+        width: calc(100% - 70px);
+        padding: 18px 12px;
+    }
+
+    .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 22px;
+    }
+
+    .topbar h1 {
+        font-size: 23px;
+        overflow-wrap: anywhere;
+    }
+
+    .topbar p {
+        font-size: 13px;
+    }
+
+    .connection-status {
+        font-size: 12px;
+    }
+
+    /* Dashboard cards */
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .stat-card {
+        padding: 16px;
+        min-width: 0;
+    }
+
+    .machine-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-section {
+        padding: 15px;
+    }
+
+    /* Prevent charts from overflowing */
+    .dashboard-section > div[style*="grid"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* Tables can scroll horizontally */
+    .table-container {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .table-container table {
+        min-width: 550px;
+    }
+}
+
+/* Smaller phones */
+@media (max-width: 380px) {
+
+    .sidebar {
+        width: 60px;
+    }
+
+    .main-content {
+        margin-left: 60px;
+        width: calc(100% - 60px);
+        padding: 15px 9px;
+    }
+
+    .topbar h1 {
+        font-size: 20px;
+    }
+
+    .stat-card {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .stat-card h2 {
+        font-size: 22px;
+    }
+}
+/* Notification Bell */
+
+.notification-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.notification-bell {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 13px;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.notification-bell:hover {
+    background: #f1f5f9;
+}
+
+.notification-count {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    background: #dc2626;
+    color: white;
+    border-radius: 50%;
+    min-width: 19px;
+    height: 19px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+}
+
+.notification-dropdown {
+    position: absolute;
+    top: 48px;
+    right: 0;
+    width: 320px;
+    max-height: 400px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    z-index: 1000;
+}
+
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.notification-header h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.notification-header span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.notification-item {
+    padding: 13px 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.notification-item strong {
+    font-size: 14px;
+    color: #dc2626;
+}
+
+.notification-item p {
+    margin: 5px 0;
+    font-size: 13px;
+    color: #475569;
+}
+
+.notification-item small {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.no-notifications {
+    padding: 20px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media (max-width: 480px) {
+    .notification-dropdown {
+        width: min(320px, calc(100vw - 30px));
+        right: -5px;
+    }
+}
+.notification-bell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #334155;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.notification-bell:hover {
+    color: #2563eb;
+}

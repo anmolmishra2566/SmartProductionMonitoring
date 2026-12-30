@@ -30,14 +30,14 @@ const machineSeed = [
 ];
 
 const productSeed = [
-  ["Tomato Sauce", "PRD-001", "Sauces", "bottles"],
-  ["Mango Pulp", "PRD-002", "Fruit Processing", "pouches"],
-  ["Mixed Fruit Jam", "PRD-003", "Spreads", "jars"],
-  ["Potato Chips", "PRD-004", "Snacks", "packets"],
-  ["Wheat Flour", "PRD-005", "Grains", "bags"],
-  ["Pickle Mix", "PRD-006", "Pickles", "jars"],
-  ["Apple Juice", "PRD-007", "Beverages", "bottles"],
-  ["Chilli Sauce", "PRD-008", "Sauces", "bottles"]
+  ["Tomato Sauce", "PRD-001", "Sauces", "bottles", 2.5],
+  ["Mango Pulp", "PRD-002", "Fruit Processing", "pouches", 1.8],
+  ["Mixed Fruit Jam", "PRD-003", "Spreads", "jars", 3.0],
+  ["Potato Chips", "PRD-004", "Snacks", "packets", 1.5],
+  ["Wheat Flour", "PRD-005", "Grains", "bags", 2.8],
+  ["Pickle Mix", "PRD-006", "Pickles", "jars", 3.2],
+  ["Apple Juice", "PRD-007", "Beverages", "bottles", 2.2],
+  ["Chilli Sauce", "PRD-008", "Sauces", "bottles", 2.5]
 ];
 
 const inventorySeed = [
@@ -74,8 +74,8 @@ async function seed() {
     }
 
     const products = {};
-    for (const [productName, productCode, category, unit] of productSeed) {
-      products[productCode] = await upsertBy(Product, { productCode }, { productName, productCode, category, unit });
+    for (const [productName, productCode, category, unit, idealCycleTimeSeconds] of productSeed) {
+      products[productCode] = await upsertBy(Product, { productCode }, { productName, productCode, category, unit,idealCycleTimeSeconds });
     }
 
     for (const [materialName, materialCode, category, quantity, unit, minimumStock] of inventorySeed) {
@@ -115,15 +115,16 @@ async function seed() {
       );
 
       const batch = await upsertBy(Batch, { batchNumber }, {
-        batchNumber,
-        product: product._id,
-        plannedQuantity,
-        producedQuantity: batchStatus === "PLANNED" ? 0 : producedQuantity,
-        rejectedQuantity: batchStatus === "PLANNED" ? 0 : rejectedQuantity,
-        status: batchStatus,
-        startTime: batchStatus === "PLANNED" ? undefined : startTime,
-        endTime: batchStatus === "COMPLETED" ? endTime : undefined
-      });
+    batchNumber,
+    product: product._id,
+    machine: machine._id,
+    plannedQuantity,
+    producedQuantity: batchStatus === "PLANNED" ? 0 : producedQuantity,
+    rejectedQuantity: batchStatus === "PLANNED" ? 0 : rejectedQuantity,
+    status: batchStatus,
+    startTime: batchStatus === "PLANNED" ? undefined : startTime,
+    endTime: batchStatus === "COMPLETED" ? endTime : undefined
+});
 
       await upsertBy(ProductionRecord, { batch: batch._id, machine: machine._id }, {
         batch: batch._id,

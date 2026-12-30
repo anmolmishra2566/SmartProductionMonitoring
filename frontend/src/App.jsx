@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import api from "./services/api";
 import "./App.css";
-
+import socket from "./services/socket";
+import OEE from "./pages/OEE";
 import {
     ResponsiveContainer,
     PieChart,
@@ -28,15 +29,15 @@ import Inventory from "./pages/Inventory";
 const ROLE_PAGES = {
     ADMIN: [
         "dashboard", "machines", "products", "production-plans",
-        "quality", "downtime", "inventory",
+        "quality", "downtime", "inventory","oee"
     ],
     MANAGER: [
         "dashboard", "machines", "products", "production-plans",
-        "quality", "downtime", "inventory",
+        "quality", "downtime", "inventory","oee"
     ],
     SUPERVISOR: [
         "dashboard", "machines", "products", "production-plans",
-        "quality", "downtime",
+        "quality", "downtime","oee"
     ],
     OPERATOR: [
         "dashboard", "machines", "products", "production-plans",
@@ -49,13 +50,15 @@ const ROLE_PAGES = {
 };
 
 const NAV_ITEMS = [
-    { id: "dashboard", label: "Dashboard", icon: "▣" },
-    { id: "machines", label: "Machines", icon: "⚙" },
+    { id: "dashboard", label: "Dashboard", icon: "📊" },
+    { id: "machines", label: "Machines", icon: "⚙️" },
     { id: "products", label: "Products", icon: "📦" },
-    { id: "production-plans", label: "Production Plans", icon: "📋" },
-    { id: "quality", label: "Quality", icon: "✓" },
-    { id: "downtime", label: "Downtime", icon: "◷" },
-    { id: "inventory", label: "Inventory", icon: "▤" },
+    { id: "production-plans", label: "Production Plans", icon: "📝" },
+    { id: "quality", label: "Quality", icon: "✅" },
+    { id: "downtime", label: "Downtime", icon: "⏱️" },
+    { id: "inventory", label: "Inventory", icon: "🏷️" },
+    { id: "oee", label: "OEE Analytics", icon: "📈" },
+
 ];
 
 const CHART_COLORS = ["#16a34a", "#64748b", "#dc2626", "#d97706"];
@@ -69,7 +72,8 @@ function App() {
     const [qualityInspections, setQualityInspections] = useState([]);
     const [downtimeRecords, setDowntimeRecords] = useState([]);
     const [inventoryItems, setInventoryItems] = useState([]);
-
+    const [notifications, setNotifications] = useState([]);
+    const [showNotifications, setShowNotifications] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -85,7 +89,46 @@ function App() {
             return null;
         }
     });
+    useEffect(() => {
+    if (!user) return;
 
+    const handleConnect = () => {
+        console.log("Socket connected:", socket.id);
+    };
+
+    const handleError = (error) => {
+        console.error("Socket connection error:", error.message);
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("connect_error", handleError);
+
+    socket.connect();
+
+    return () => {
+        socket.off("connect", handleConnect);
+        socket.off("connect_error", handleError);
+        socket.disconnect();
+    };
+}, [user]);
+    useEffect(() => {
+    if (!user) return;
+
+    const handleNotification = (notification) => {
+        console.log("New notification received:", notification);
+
+        setNotifications((previous) => [
+            { ...notification, read: false },
+            ...previous
+        ]);
+    };
+
+    socket.on("notification", handleNotification);
+
+    return () => {
+        socket.off("notification", handleNotification);
+    };
+}, [user]);
     const [showRegister, setShowRegister] = useState(false);
 
     const allowedPages = ROLE_PAGES[user?.role] || ["dashboard"];
@@ -416,16 +459,10 @@ function App() {
                 </nav>
 
                 <div className="sidebar-footer">
-                    <div className="system-status">
-                        <span className="status-dot"></span>
-                        System Connected
-                    </div>
-
                     <div className="sidebar-user">
                         <span>
-                            {user.name || user.email || "User"}
+                            User: {user.name || user.email || user.role || "User"}
                         </span>
-                        <small>{user.role || "OPERATOR"}</small>
                     </div>
 
                     <button
@@ -440,27 +477,88 @@ function App() {
             {/* MAIN CONTENT */}
             <main className="main-content">
                 <header className="topbar">
-                    <div>
-                        <h1>
-                            {currentPage === "dashboard"
-                                ? "Production Dashboard"
-                                : currentPage === "production-plans"
-                                ? "Production Plans"
-                                : NAV_ITEMS.find(
-                                      (item) => item.id === currentPage
-                                  )?.label || "Dashboard"}
-                        </h1>
+    <div>
+        <h1>
+            {currentPage === "dashboard"
+                ? "Production Dashboard"
+                : currentPage === "production-plans"
+                ? "Production Plans"
+                : NAV_ITEMS.find(
+                      (item) => item.id === currentPage
+                  )?.label || "Dashboard"}
+        </h1>
 
-                        <p>
-                            Real-time overview of manufacturing operations
-                        </p>
-                    </div>
+        <p>
+            Real-time overview of manufacturing operations
+        </p>
+    </div>
 
-                    <div className="connection-status">
-                        <span className="status-dot"></span>
-                        Backend Connected
-                    </div>
-                </header>
+    <div className="notification-wrapper">
+        <button
+            className="notification-bell"
+            onClick={() => {
+                setShowNotifications((previous) => !previous);
+
+                setNotifications((previous) =>
+                    previous.map((item) => ({
+                        ...item,
+                        read: true
+                    }))
+                );
+            }}
+            title="Notifications"
+        >
+            <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="21"
+    height="21"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+>
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+    <path d="M10 21h4" />
+</svg>
+
+            {notifications.filter((item) => !item.read).length > 0 && (
+                <span className="notification-count">
+                    {notifications.filter((item) => !item.read).length}
+                </span>
+            )}
+        </button>
+
+        {showNotifications && (
+            <div className="notification-dropdown">
+                <div className="notification-header">
+                    <h3>Notifications</h3>
+                    <span>{notifications.length} total</span>
+                </div>
+
+                {notifications.length === 0 ? (
+                    <p className="no-notifications">
+                        No notifications yet.
+                    </p>
+                ) : (
+                    notifications.map((item) => (
+                        <div
+                            className="notification-item"
+                            key={item.id}
+                        >
+                            <strong>{item.title}</strong>
+                            <p>{item.message}</p>
+                            <small>
+                                {new Date(item.createdAt).toLocaleString()}
+                            </small>
+                        </div>
+                    ))
+                )}
+            </div>
+        )}
+    </div>
+</header>
 
                 {/* PAGE SWITCHING */}
                 {currentPage === "machines" ? (
@@ -475,6 +573,8 @@ function App() {
                     <Downtime />
                 ) : currentPage === "inventory" ? (
                     <Inventory />
+                ):  currentPage === "oee"  ?(
+                    <OEE/>
                 ) : currentPage === "dashboard" ? (
                     <>
                         {/* STATISTICS */}
@@ -491,7 +591,7 @@ function App() {
 
                             <div className="stat-card">
                                 <div className="stat-icon product-icon">
-                                    📦
+                                    ▣
                                 </div>
                                 <div>
                                     <p>Total Products</p>
@@ -501,7 +601,7 @@ function App() {
 
                             <div className="stat-card">
                                 <div className="stat-icon plan-icon">
-                                    📋
+                                    ▤
                                 </div>
                                 <div>
                                     <p>Production Plans</p>
@@ -541,7 +641,7 @@ function App() {
 
                             <div className="stat-card">
                                 <div className="stat-icon machine-icon">
-                                    📦
+                                    ▤
                                 </div>
                                 <div>
                                     <p>Inventory Materials</p>

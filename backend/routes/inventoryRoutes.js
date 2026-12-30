@@ -1,9 +1,33 @@
+
 const express = require("express");
 const mongoose = require("mongoose");
 const Inventory = require("../models/Inventory");
 const { protect, authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
+
+// ========================================
+// LOW STOCK NOTIFICATION HELPER
+// ========================================
+
+const sendLowStockNotification = (req, item) => {
+    const io = req.app.get("io");
+
+    if (!io) return;
+
+    io.emit("notification", {
+        id: new mongoose.Types.ObjectId().toString(),
+        type: "LOW_STOCK",
+        title: "Low Inventory Alert",
+        message: `${item.materialName} is running low. Available quantity: ${item.quantity} ${item.unit || ""}. Minimum required: ${item.minimumStock}.`,
+        inventoryId: item._id,
+        createdAt: new Date()
+    });
+
+    console.log(
+        `Low stock notification sent: ${item.materialName}`
+    );
+};
 
 // GET: Fetch all inventory items
 router.get(
@@ -84,6 +108,11 @@ router.post(
                 unit,
                 minimumStock
             });
+
+            // Check whether newly created item is below minimum stock.
+            if (item.quantity < item.minimumStock) {
+                sendLowStockNotification(req, item);
+            }
 
             res.status(201).json({
                 message: "Inventory item added successfully",
@@ -174,16 +203,30 @@ router.put(
                 }
             }
 
+            // Fetch existing inventory before updating.
+            const existingItem = await Inventory.findById(req.params.id);
+
+            if (!existingItem) {
+                return res.status(404).json({
+                    message: "Inventory item not found"
+                });
+            }
+
+            const wasBelowMinimum =
+                existingItem.quantity < existingItem.minimumStock;
+
             const item = await Inventory.findByIdAndUpdate(
                 req.params.id,
                 updates,
                 { new: true, runValidators: true }
             );
 
-            if (!item) {
-                return res.status(404).json({
-                    message: "Inventory item not found"
-                });
+            // Notify only when an item newly enters low-stock condition.
+            const isBelowMinimum =
+                item.quantity < item.minimumStock;
+
+            if (!wasBelowMinimum && isBelowMinimum) {
+                sendLowStockNotification(req, item);
             }
 
             res.status(200).json({
