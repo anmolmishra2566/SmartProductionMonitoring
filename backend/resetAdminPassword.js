@@ -7,11 +7,24 @@ const User = require("./models/User");
 
 async function resetAdminPassword() {
     try {
+        const newPassword = process.env.ADMIN_RESET_PASSWORD;
+
+        if (!process.env.MONGO_URI) {
+            throw new Error("MONGO_URI is missing from .env");
+        }
+
+        if (!newPassword) {
+            throw new Error("ADMIN_RESET_PASSWORD is missing from .env");
+        }
+
+        if (newPassword.length < 12) {
+            throw new Error("Password must contain at least 12 characters");
+        }
+
         await mongoose.connect(process.env.MONGO_URI);
         console.log("MongoDB connected successfully");
 
         const email = "admin@production.com";
-        const newPassword = "Admin@12345";
 
         const user = await User.findOne({ email });
 
@@ -30,11 +43,13 @@ async function resetAdminPassword() {
 
         console.log("Admin password reset successfully.");
         console.log("Email:", email);
-        console.log("New password:", newPassword);
+
     } catch (error) {
         console.error("Password reset failed:", error.message);
     } finally {
-        await mongoose.disconnect();
+        if (mongoose.connection.readyState !== 0) {
+            await mongoose.disconnect();
+        }
     }
 }
 
